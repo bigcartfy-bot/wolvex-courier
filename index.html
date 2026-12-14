@@ -1,1 +1,242 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wolvex Courier | Management SaaS</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f4f6fa;color:#172033}
+header{background:#111d35;color:white;padding:20px 7%;display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:25px;font-weight:800;letter-spacing:1px}
+.logo span{color:#ef3948}
+.hero{padding:55px 20px;text-align:center;background:#152442;color:white}
+.hero h1{font-size:38px;margin:0 0 15px}
+.hero p{color:#c8d2e4;line-height:1.7}
+.container{max-width:1000px;margin:35px auto;padding:15px}
+.card{background:white;border-radius:16px;padding:30px;box-shadow:0 8px 30px #14213a12}
+.auth{max-width:440px;margin:auto}
+h2{margin-top:0}
+input{width:100%;padding:14px;margin:9px 0;border:1px solid #dce1eb;border-radius:8px;font-size:15px}
+button{padding:14px;border:0;border-radius:8px;background:#e52f43;color:white;font-size:15px;font-weight:bold;cursor:pointer}
+button:hover{opacity:.9}
+.primary{width:100%;margin-top:12px}
+.switch{text-align:center;margin-top:20px;color:#526078}
+.switch a{color:#e52f43;cursor:pointer;font-weight:bold}
+.message{margin-top:15px;padding:12px;border-radius:8px;display:none;line-height:1.5}
+.error{background:#ffe8e8;color:#b42332}
+.success{background:#e5f8ed;color:#167344}
+.dashboard{display:none}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin-top:20px}
+.stat{background:#f5f7fb;padding:20px;border-radius:10px}
+.stat strong{display:block;font-size:25px;margin-top:10px}
+footer{text-align:center;padding:30px;color:#788397}
+@media(max-width:600px){.hero h1{font-size:29px}.stats{grid-template-columns:1fr}.card{padding:22px}}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="logo">WOLVEX <span>COURIER</span></div>
+ <div>Courier Management SaaS</div>
+</header>
+
+<section class="hero">
+ <h1>Smart Courier Management</h1>
+ <p>Manage Orders, Shipments, COD Payments & Business<br>
+ All in One Powerful Platform.</p>
+</section>
+
+<div class="container">
+
+ <div class="card auth" id="authCard">
+  <h2 id="formTitle">Create Your Account</h2>
+  <p id="formDescription">Start managing your courier business today.</p>
+
+  <form id="authForm">
+   <input id="fullName" placeholder="Your Full Name" required>
+   <input id="email" type="email" placeholder="Email Address" required>
+   <input id="password" type="password" placeholder="Password (minimum 6 characters)" minlength="6" required>
+   <button class="primary" id="submitBtn" type="submit">Create Account</button>
+  </form>
+
+  <div class="switch">
+   <span id="switchText">Already have an account?</span>
+   <a id="switchBtn">Login</a>
+  </div>
+
+  <div id="message" class="message"></div>
+ </div>
+
+ <div class="card dashboard" id="dashboard">
+  <h2>Welcome to Wolvex Courier!</h2>
+  <p id="userEmail"></p>
+
+  <div class="stats">
+   <div class="stat">Total Orders<strong>0</strong></div>
+   <div class="stat">Delivered<strong>0</strong></div>
+   <div class="stat">Pending COD<strong>Rs 0</strong></div>
+  </div>
+
+  <p>Your account is connected successfully.</p>
+  <button id="logoutBtn">Logout</button>
+ </div>
+
+</div>
+
+<footer>
+ © 2026 Wolvex Courier. All Rights Reserved.
+</footer>
+
+<script>
+const SUPABASE_URL = "https://mfmthmkzrirgpzasglln.supabase.co";
+const SUPABASE_KEY = "sb_publishable_dVFVsZmrse3VxZLpu-_wlw_90nLzCNw";
+
+const db = window.supabase.createClient(
+ SUPABASE_URL,
+ SUPABASE_KEY
+);
+
+let isLogin = false;
+
+const authCard = document.getElementById("authCard");
+const dashboard = document.getElementById("dashboard");
+const form = document.getElementById("authForm");
+const message = document.getElementById("message");
+
+function showMessage(text,type){
+ message.textContent = text;
+ message.className = "message " + type;
+ message.style.display = "block";
+}
+
+function setMode(login){
+ isLogin = login;
+ document.getElementById("formTitle").textContent =
+  login ? "Welcome Back" : "Create Your Account";
+
+ document.getElementById("formDescription").textContent =
+  login ? "Login to your Wolvex Courier account." :
+  "Start managing your courier business today.";
+
+ document.getElementById("fullName").style.display =
+  login ? "none" : "block";
+
+ document.getElementById("fullName").required = !login;
+
+ document.getElementById("submitBtn").textContent =
+  login ? "Login" : "Create Account";
+
+ document.getElementById("switchText").textContent =
+  login ? "Don't have an account?" : "Already have an account?";
+
+ document.getElementById("switchBtn").textContent =
+  login ? "Create Account" : "Login";
+
+ message.style.display = "none";
+}
+
+document.getElementById("switchBtn").onclick = () => {
+ setMode(!isLogin);
+};
+
+function showDashboard(user){
+ authCard.style.display = "none";
+ dashboard.style.display = "block";
+ document.getElementById("userEmail").textContent =
+  "Logged in as: " + user.email;
+}
+
+function showAuth(){
+ authCard.style.display = "block";
+ dashboard.style.display = "none";
+}
+
+form.addEventListener("submit",async(e)=>{
+ e.preventDefault();
+
+ const email = document.getElementById("email").value.trim();
+ const password = document.getElementById("password").value;
+ const fullName = document.getElementById("fullName").value.trim();
+
+ const btn = document.getElementById("submitBtn");
+ btn.disabled = true;
+ btn.textContent = "Please wait...";
+
+ try{
+  let result;
+
+  if(isLogin){
+   result = await db.auth.signInWithPassword({
+    email,password
+   });
+  }else{
+   result = await db.auth.signUp({
+    email,password,
+    options:{
+     data:{full_name:fullName}
+    }
+   });
+  }
+
+  if(result.error) throw result.error;
+
+  if(isLogin){
+   showDashboard(result.data.user);
+  }else if(result.data.session){
+   showDashboard(result.data.user);
+  }else{
+   showMessage(
+    "Account created! Please verify your email, then login.",
+    "success"
+   );
+  }
+
+ }catch(error){
+  showMessage(error.message,"error");
+ }finally{
+  btn.disabled = false;
+  btn.textContent = isLogin ? "Login" : "Create Account";
+ }
+});
+
+document.getElementById("logoutBtn").onclick = async()=>{
+ const {error} = await db.auth.signOut();
+ if(error){
+  alert(error.message);
+  return;
+ }
+ showAuth();
+ setMode(true);
+};
+
+async function initialize(){
+ const {data,error} = await db.auth.getSession();
+
+ if(error){
+  showMessage(error.message,"error");
+  return;
+ }
+
+ if(data.session){
+  showDashboard(data.session.user);
+ }
+}
+
+db.auth.onAuthStateChange((event,session)=>{
+ if(event === "SIGNED_IN" && session){
+  showDashboard(session.user);
+ }
+ if(event === "SIGNED_OUT"){
+  showAuth();
+ }
+});
+
+initialize();
+</script>
+
+</body>
+</html>
+
